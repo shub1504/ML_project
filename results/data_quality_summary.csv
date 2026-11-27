@@ -1,0 +1,12 @@
+Metric,Value,Notes
+Total records,1014,"Actual CSV row count (UCI catalogue notes 1,013 in some descriptions)"
+Input features,6,"Age, SystolicBP, DiastolicBP, BS, BodyTemp, HeartRate"
+Missing values (total),0,Zero missing cells across all columns
+Exact duplicate rows,562,452 unique complete (feature + label) records
+Unique 6-feature profiles,416,286 profiles appear more than once
+Conflicting feature profiles,35,215 rows share identical features with >1 RiskLevel
+HeartRate == 7 anomaly records,2,"Indices [499, 908]; 1 repeated profile (low risk), likely data-entry anomaly"
+Records with Age < 15,54,Minimum Age = 10 years
+Records with Age > 50,95,Maximum Age = 70 years
+Records with SystolicBP <= DiastolicBP,0,Physiological BP ordering consistency check
+Records with BodyTemp > 102 F,13,Maximum BodyTemp = 103.0 F

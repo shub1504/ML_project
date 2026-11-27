@@ -1,4 +1,3 @@
-
 {
   "model_name": "MaternalRisk AI baseline SVM",
   "model_type": "scikit-learn Pipeline",
@@ -25,9 +24,19 @@
     "kernel": "rbf",
     "C": 10,
     "gamma": 0.01,
-    "class_weight": null
+    "class_weight": null,
+    "probability": "deprecated",
+    "probability_calibration": false
   },
   "training_records": 1014,
-  "dataset": "UCI Maternal Health Risk dataset supplied by user",
-  "validation_note": "This artifact is fitted on the full supplied dataset for prototype inference. Reported grouped cross-validation estimates remain separate; this artifact is not clinically validated."
+  "dataset": "UCI Maternal Health Risk dataset (data/raw/maternal_health_risk.csv)",
+  "environment": {
+    "python_version": "3.14.8",
+    "scikit_learn_version": "1.9.1",
+    "pandas_version": "3.1.0",
+    "numpy_version": "2.5.4",
+    "joblib_version": "1.6.0"
+  },
+  "retraining_verification": "Controlled retraining under scikit-learn 1.9.1 verified 1014/1014 (100.0%) exact prediction agreement against the original scikit-learn 1.8.0 artifact.",
+  "validation_note": "This artifact is fitted on the full 1,014-record dataset for prototype inference. Generalization estimates come from 5x4 nested grouped cross-validation (Macro-F1: 0.6436 +/- 0.0483, High-Risk Recall: 0.7906 +/- 0.0874); this artifact has not been evaluated on an independent external clinical dataset."
 }

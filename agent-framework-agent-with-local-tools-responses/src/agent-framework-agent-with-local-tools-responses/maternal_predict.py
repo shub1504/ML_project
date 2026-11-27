@@ -16,12 +16,8 @@ any medical diagnosis or treatment decisions.
 
 import math
 from pathlib import Path
-import warnings
 import joblib
 import pandas as pd
-
-# Suppress sklearn unpickling version warnings for clean runtime logs
-warnings.filterwarnings("ignore", category=UserWarning, module="sklearn")
 
 # -----------------------------------------------------------------------------
 # Configuration and Constants

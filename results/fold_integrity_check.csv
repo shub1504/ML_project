@@ -1,0 +1,6 @@
+Fold,Train records,Validation records,Train groups,Validation groups,Overlapping groups,Train classes present,Validation classes present,Val low risk,Val mid risk,Val high risk
+1,811,203,334,82,0,3,3,82,66,55
+2,811,203,330,86,0,3,3,81,68,54
+3,811,203,332,84,0,3,3,81,68,54
+4,812,202,333,83,0,3,3,81,67,54
+5,811,203,335,81,0,3,3,81,67,55

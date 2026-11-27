@@ -14,6 +14,7 @@ for maternal and prenatal health care.
 
 import sys
 from pathlib import Path
+import pandas as pd
 import streamlit as st
 
 # -----------------------------------------------------------------------------
@@ -301,21 +302,23 @@ if page == "📊 Dashboard":
         )
 
     st.markdown("<br>", unsafe_allow_html=True)
-    st.subheader("Model Evaluation Benchmarks")
+    st.subheader("Nested Grouped Cross-Validation Results (RBF SVM)")
     st.caption(
-        "⚠️ **Research Evaluation Metrics**: Computed via 5-fold grouped cross-validation "
-        "to prevent data leakage from identical patient profiles. These figures represent experimental "
-        "cross-validation performance and are **not** clinical performance guarantees."
+        "⚠️ **Nested Grouped CV Generalisation Estimates (5 Outer × 4 Inner Folds, scikit-learn 1.9.1)**: "
+        "Computed with `StratifiedGroupKFold` so identical 6-feature profiles never cross train/test splits. "
+        "These nested CV metrics estimate out-of-sample generalisation and are **not** clinical performance guarantees. "
+        "The full-data prototype artifact (`models/maternal_risk_model.joblib`) is used for app inference and has **not** been evaluated on an independent external test set."
     )
 
+    st.markdown("**Outer-Fold Generalisation (Mean ± SD across 5 outer folds)**")
     m1, m2, m3, m4 = st.columns(4)
     with m1:
         st.markdown(
             """
             <div class="stat-card">
-                <div class="stat-label">Grouped Macro F1</div>
-                <div class="stat-value" style="color: #0D9488;">0.6732</div>
-                <div class="stat-desc">Fixed unweighted RBF SVM baseline</div>
+                <div class="stat-label">Nested Macro-F1</div>
+                <div class="stat-value" style="color: #0D9488;">0.6436 ± 0.0483</div>
+                <div class="stat-desc">Outer-fold mean ± SD (5 outer folds)</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -325,8 +328,8 @@ if page == "📊 Dashboard":
             """
             <div class="stat-card">
                 <div class="stat-label">Balanced Accuracy</div>
-                <div class="stat-value" style="color: #2563EB;">0.6799</div>
-                <div class="stat-desc">Macro average across the 3 classes</div>
+                <div class="stat-value" style="color: #2563EB;">0.6563 ± 0.0512</div>
+                <div class="stat-desc">Outer-fold mean ± SD across 3 classes</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -336,8 +339,8 @@ if page == "📊 Dashboard":
             """
             <div class="stat-card">
                 <div class="stat-label">High-Risk Recall</div>
-                <div class="stat-value" style="color: #E11D48;">0.8015</div>
-                <div class="stat-desc">Sensitivity for acute high-risk cases</div>
+                <div class="stat-value" style="color: #E11D48;">0.7906 ± 0.0874</div>
+                <div class="stat-desc">Near (just below) predefined 0.80 target</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -346,25 +349,59 @@ if page == "📊 Dashboard":
         st.markdown(
             """
             <div class="stat-card">
-                <div class="stat-label">Mid-Risk Recall</div>
-                <div class="stat-value" style="color: #D97706;">0.3958</div>
-                <div class="stat-desc">Identified major research limitation</div>
+                <div class="stat-label">Pooled Mid-Risk Recall</div>
+                <div class="stat-value" style="color: #D97706;">0.3393</div>
+                <div class="stat-desc">Pooled nested OOF (n=1,014); key limitation</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
     st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown(
+        "**Pooled Nested Out-of-Fold (OOF) Metrics (n = 1,014 concatenated outer test predictions):** "
+        "Macro-F1 = **0.6447** | Balanced Accuracy = **0.6565** | "
+        "High-Risk Recall = **0.7904** (215/272) | Mid-Risk Recall = **0.3393** (114/336). "
+        "*(Separate 5-fold default-parameter screening CV yielded Macro-F1 0.6523 ± 0.0659 and High-Risk Recall 0.8200 ± 0.0692; "
+        "screening CV and nested CV are reported separately because nested CV accounts for inner hyperparameter selection.)*"
+    )
+
+    nested_csv = PROJECT_ROOT / "results" / "nested_cv_results.csv"
+    classwise_csv = PROJECT_ROOT / "results" / "classwise_metrics.csv"
+    cm_fig = PROJECT_ROOT / "assets" / "visualizations" / "nested_cv_svm_confusion_matrix.png"
+
+    if cm_fig.is_file():
+        st.image(
+            str(cm_fig),
+            caption="Real Nested Grouped-CV Out-of-Fold Confusion Matrix and Per-Class Recall (RBF Support Vector Machine).",
+            use_container_width=True,
+        )
+
+    if nested_csv.is_file():
+        with st.expander("📊 Nested Grouped-CV Model Comparison & Class-Wise Metrics (from results/ CSVs)", expanded=False):
+            nested_df = pd.read_csv(nested_csv)
+            st.markdown("**5 × 4 Nested Grouped Cross-Validation (All 5 ML Models)**")
+            st.dataframe(nested_df.round(4), use_container_width=True, hide_index=True)
+            if classwise_csv.is_file():
+                cw_df = pd.read_csv(classwise_csv)
+                nested_cw = cw_df[cw_df["Protocol"] == "Nested Grouped CV (5x4)"]
+                st.markdown("**Class-Wise Nested OOF Metrics (Computed from Real Predictions)**")
+                st.dataframe(nested_cw.round(4), use_container_width=True, hide_index=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
     with st.expander("🔍 Key Empirical Findings & Observations", expanded=True):
         st.markdown(
             """
-            - **Predictive Drivers**: Five-fold permutation importance experiments demonstrated that **Blood Sugar (BS)** 
-              and **Systolic Blood Pressure (SystolicBP)** contribute the largest drops in macro F1 when randomly shuffled.
-            - **Mid-Risk Classification Challenge**: The baseline model achieves high sensitivity on high-risk profiles 
-              (80.15% recall), but struggles significantly with the mid-risk class (39.58% recall) due to substantial overlap 
-              in intermediate physiological indicators.
-            - **Grouped Folds Methodology**: Standard K-Fold CV artificially inflates performance due to repeated rows in the 
-              UCI dataset. Grouped CV preserves realistic generalization estimates by keeping identical profiles in the same fold.
+            - **High-Risk Recall Target Gap**: The predefined research target of **0.80** high-risk recall was achieved in
+              5-fold default screening (`0.8200 ± 0.0692`), but was **not quite achieved** under strict 5 × 4 nested grouped CV
+              (`0.7906 ± 0.0874` outer-fold mean; `0.7904` pooled OOF), underscoring realistic generalisation variance.
+            - **Predictive Drivers**: Five-fold permutation importance and ablation experiments show **Blood Sugar (BS)**
+              (permutation Macro-F1 drop `0.1314 ± 0.0348`) and **Systolic Blood Pressure (`SystolicBP`)** (`0.1018 ± 0.0292`)
+              are the strongest predictive contributors in the RBF SVM, while blood pressure alone (`BP-only`) drops Macro-F1 by `-0.1196`.
+            - **Mid-Risk Classification Challenge**: Pooled nested OOF mid-risk recall remains low (`33.93%`) due to overlap
+              in intermediate physiological indicators and 35 conflicting feature profiles (215 rows).
+            - **Grouped Folds Methodology**: Standard random K-Fold CV leaks identical profiles across splits. Grouped CV keeps
+              all identical 6-feature profiles in the same fold (`0` overlapping groups verified).
             """
         )
 
@@ -503,7 +540,7 @@ elif page == "🩺 Risk Assessment":
                 )
                 st.caption(
                     "ℹ️ **Research Context**: Mid-risk classification in this dataset exhibits documented ambiguity "
-                    "(recall: 39.58%) due to overlapping intermediate physiological features."
+                    "(pooled nested OOF recall: 33.93%) due to overlapping intermediate physiological features."
                 )
 
             elif prediction == "high risk":
@@ -867,17 +904,21 @@ elif page == "📚 About the Research":
     st.subheader("4. Documented Limitations & Research Constraints")
     st.markdown(
         """
-        1. **Mid-Risk Classification Ambiguity**:
-           The model achieves strong recall for high-risk profiles (**80.15%**), but mid-risk recall remains low (**39.58%**). 
-           Efforts to increase mid-risk class weights caused unacceptable drops in precision and other class recalls. 
-           Resolving intermediate risk requires additional clinical indicators (e.g., gestational age, proteinuria, BMI).
-        2. **Conflicting Labels in Identical Records**:
-           In the source dataset, some identical physiological feature vectors have conflicting risk labels assigned by 
-           different clinicians, representing inherent clinical label noise and subjective triage variability.
-        3. **Lack of External & Geographic Validation**:
-           The findings reflect cross-validation estimates on a specific dataset. Generalizability to diverse demographics, 
-           including maternal populations in rural healthcare environments or specific regions such as India, remains unverified.
-        4. **Research Prototype Only**:
+        1. **Mid-Risk Ambiguity & High-Risk Target Gap**:
+           In strict 5 × 4 nested grouped CV, RBF SVM achieves **0.6436 ± 0.0483** outer-fold Macro-F1 (**0.6447** pooled OOF)
+           and **0.7906 ± 0.0874** outer-fold High-Risk Recall (**79.04%** pooled OOF)—just below the predefined **0.80** target—while
+           pooled Mid-Risk Recall remains **33.93%**. Exploratory mid-risk class-weight increases improved mid-risk recall only at the expense
+           of low-risk and high-risk recall. Resolving intermediate risk requires richer clinical indicators (e.g., gestational age, proteinuria, BMI).
+        2. **Full-Data Prototype Inference vs. Generalisation Estimates**:
+           `models/maternal_risk_model.joblib` is fitted on all 1,014 records (`scikit-learn 1.9.1`) solely for local prototype inference;
+           it has **not** been evaluated on an independent external clinical cohort. Nested grouped-CV scores reflect internal cross-validation estimates.
+        3. **Conflicting Labels in Identical Records**:
+           In the source dataset, 35 unique physiological feature profiles (215 rows, 21.20%) carry conflicting risk labels assigned in the original collection,
+           representing label noise and clinical triage overlap.
+        4. **Lack of External & Geographic Validation**:
+           The UCI dataset originates from Bangladesh. Generalizability to rural Indian antenatal populations or other healthcare settings remains unverified
+           without local prospective validation.
+        5. **Research Prototype Only**:
            This software is strictly an experimental research artifact and **must never be deployed as a clinical decision support system**.
         """
     )
