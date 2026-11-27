@@ -171,6 +171,8 @@ Evaluated under identical 5-fold grouped splits (`random_state=42`):
 ## 14. Repository Structure
 
 ```text
+├── Submissions/
+│   └── P10_24020570014/              # Submitted revised manuscript, Changes.md & metadata.yaml
 ├── app/
 │   └── streamlit_app.py              # Local SVM + optional Azure Foundry assistant UI
 ├── assets/
@@ -210,6 +212,9 @@ python -m venv .venv
 # source .venv/bin/activate
 
 pip install -r requirements.txt
+
+# Optional (only needed for the Azure AI Foundry chat assistant, NOT local SVM predictions):
+# Copy-Item .env.example .env
 ```
 
 ---
